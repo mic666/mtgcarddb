@@ -16,5 +16,9 @@
     "lodash": "^4.18.1",
     "mtgcarddb": "file:",
     "sqlite3": "^6.0.1"
+  },
+  "allowScripts": {
+    "@scarf/scarf@1.4.0": true,
+    "sqlite3@6.0.1": true
   }
 }
