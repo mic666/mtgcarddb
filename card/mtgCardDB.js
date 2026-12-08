@@ -1,81 +1,89 @@
-import sqlite from "sqlite3";
+import { DatabaseSync } from "node:sqlite";
 import MtgCard from "./MtgCard.js";
 import fs from "fs";
 
-const sqlite3 = sqlite.verbose();
-
 function initDB() {
     fs.mkdirSync('./db', { recursive: true });// create the directory if missing
-    let mtgCardDb = new sqlite3.Database('./db/mtgCardDB.db', (err) => {
-        if (err) {
-            return console.error(err.message);
-        }
-    });
-    let createTableSQL = 'CREATE TABLE IF NOT EXISTS mtgCards ( id TEXT PRIMARY KEY, name VARCHAR , numberOwned INTEGER , imgURL VARCHAR, manaCost VARCHAR , cmc NUMERIC , colorIdentity VARCHAR, layout VARCHAR, price VARCHAR)';
+    const mtgCardDb = new DatabaseSync('./db/mtgCardDB.db');
+    const createTableSQL = 'CREATE TABLE IF NOT EXISTS mtgCards ( id TEXT PRIMARY KEY, name VARCHAR , numberOwned INTEGER , imgURL VARCHAR, manaCost VARCHAR , cmc NUMERIC , colorIdentity VARCHAR, layout VARCHAR, price VARCHAR)';
     mtgCardDb.exec(createTableSQL);
     return mtgCardDb;
 }
 
 function closeDB(mtgCardDb) {
-    mtgCardDb.close((err) => {
-        if (err) {
-            return console.error(err.message);
-        }
-    });
+    mtgCardDb.close();
 }
 
-
 export function loadAllCards() {
-    let mtgCardDb = initDB();
-    let cards = [];
-    let loadAllCardsSql = 'select * from mtgCards order by id';
-
-    mtgCardDb.all(loadAllCardsSql, (err, rows) => {
-        if (err) {
-            throw err;
-        }
-        rows.forEach((row) => {
-            let mtgCard = new MtgCard(row.id, row.name, row.numberOwned, row.imgURL, row.manaCost, row.cmc, row.colorIdentity, row.layout,row.price);
-            cards.push(mtgCard);
-        });
-    });
-    closeDB(mtgCardDb);
-    return cards;
+    const mtgCardDb = initDB();
+    try {
+        const loadAllCardsSql = 'SELECT * FROM mtgCards ORDER BY id';
+        const rows = mtgCardDb.prepare(loadAllCardsSql).all();
+        return rows.map((row) => new MtgCard(
+            row.id,
+            row.name,
+            row.numberOwned,
+            row.imgURL,
+            row.manaCost,
+            row.cmc,
+            row.colorIdentity,
+            row.layout,
+            row.price
+        ));
+    } finally {
+        closeDB(mtgCardDb);
+    }
 }
 
 export function addCard(card) {
-    let mtgCardDb = initDB();
-    let cards = [];
-    mtgCardDb.run('INSERT INTO mtgCards(id,name,numberOwned,imgURL,manaCost,cmc,colorIdentity,layout,price) values(?,?,?,?,?,?,?,?,?)',
-        card.id, card.name, card.numberOwned, card.imgUrl, card.manaCost, card.cmc, card.colorIdentity, card.layout,card.price);
-
-    closeDB(mtgCardDb);
-    return cards;
+    const mtgCardDb = initDB();
+    try {
+        mtgCardDb.prepare(
+            'INSERT INTO mtgCards(id,name,numberOwned,imgURL,manaCost,cmc,colorIdentity,layout,price) VALUES(?,?,?,?,?,?,?,?,?)'
+        ).run(
+            card.id ?? null,
+            card.name ?? null,
+            card.numberOwned ?? null,
+            card.imgUrl ?? null,
+            card.manaCost ?? null,
+            card.cmc ?? null,
+            card.colorIdentity ?? null,
+            card.layout ?? null,
+            card.price ?? null
+        );
+        return [];
+    } finally {
+        closeDB(mtgCardDb);
+    }
 }
 
 export function deleteCard(id) {
-    let mtgCardDb = initDB();
-    let cards = [];
-    mtgCardDb.run('DELETE FROM mtgCards WHERE ID is ?', id);
-
-    closeDB(mtgCardDb);
-    return cards;
+    const mtgCardDb = initDB();
+    try {
+        mtgCardDb.prepare('DELETE FROM mtgCards WHERE id IS ?').run(id ?? null);
+        return [];
+    } finally {
+        closeDB(mtgCardDb);
+    }
 }
 
 export function updateNumberOwnedCard(id, numberOwned) {
-    let mtgCardDb = initDB();
-    let cards = [];
-    mtgCardDb.run('UPDATE mtgCards SET numberOwned=? WHERE ID is ?', numberOwned, id);
-
-    closeDB(mtgCardDb);
-    return cards;
+    const mtgCardDb = initDB();
+    try {
+        mtgCardDb.prepare('UPDATE mtgCards SET numberOwned = ? WHERE id IS ?').run(numberOwned ?? null, id ?? null);
+        return [];
+    } finally {
+        closeDB(mtgCardDb);
+    }
 }
-export function updateCardPrice(id, price) {
-    let mtgCardDb = initDB();
-    let cards = [];
-    mtgCardDb.run('UPDATE mtgCards SET price=? WHERE ID is ?', price, id);
 
-    closeDB(mtgCardDb);
-    return cards;
+export function updateCardPrice(id, price) {
+    const mtgCardDb = initDB();
+    try {
+        mtgCardDb.prepare('UPDATE mtgCards SET price = ? WHERE id IS ?').run(price ?? null, id ?? null);
+        return [];
+    } finally {
+        closeDB(mtgCardDb);
+    }
 }
 

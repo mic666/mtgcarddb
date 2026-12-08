@@ -15,7 +15,7 @@ Guidelines and reference for AI agents working in the **mtgcarddb** repository.
 - **Runtime**: Node.js (ES Modules, `"type": "module"` in `package.json`).
 - **Web Framework**: Express 5.x with CORS middleware.
 - **API Documentation**: OpenAPI / Swagger generation via `express-oas-generator`.
-- **Database**: SQLite3 (`./db/mtgCardDB.db`) using the `sqlite3` driver.
+- **Database**: SQLite (`./db/mtgCardDB.db`) using Node.js's built-in `node:sqlite` (`DatabaseSync`) module (requires Node.js >= 22.5).
 - **Utilities**: `lodash` for collection operations.
 - **Frontend / Views**: Server-rendered HTML with Bootstrap 5, jQuery, and jQuery DataTables.
 - **Server**: HTTPS server listening on port `8080` (requires SSL certificates `privkey.pem` and `fullchain.pem`).
